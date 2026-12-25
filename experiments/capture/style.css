@@ -1,0 +1,47 @@
+body {
+  margin: 0;
+  background: #f6f8f5;
+  color: #17362e;
+  font: 1rem/1.6 system-ui, sans-serif;
+}
+
+main {
+  max-width: 36rem;
+  margin: 8vh auto;
+  padding: 0 1.5rem;
+}
+
+header { font-weight: 750; color: #126553; }
+h1 { font-size: clamp(1.8rem, 6vw, 2.6rem); letter-spacing: -.035em; line-height: 1.2; }
+h2 { font-size: 1.25rem; }
+a { color: #00624f; text-underline-offset: .2em; }
+
+label, .controls {
+  display: flex;
+  gap: .75rem;
+  align-items: center;
+}
+
+label { align-items: start; margin: 1.5rem 0; }
+input { accent-color: #126553; height: 1.2rem; width: 1.2rem; flex-shrink: 0; }
+.controls { flex-wrap: wrap; }
+
+button {
+  background: #126553;
+  color: white;
+  font: inherit;
+  font-weight: 600;
+  border: 0;
+  border-radius: .5rem;
+  padding: .6rem 1rem;
+  cursor: pointer;
+}
+
+#stop { background: #a12929; }
+button:disabled { background: #e0e7e2; color: #52635b; cursor: default; }
+output { font-variant-numeric: tabular-nums; margin-left: auto; }
+output.recording { color: #a12929; font-weight: 700; }
+output.recording::before { content: "● "; }
+#status.error { color: #a12929; }
+section { border-top: 1px solid #ccd8d2; margin-top: 2rem; }
+audio { display: block; width: 100%; margin-bottom: 1rem; }
