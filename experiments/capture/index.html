@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>HopTrace · Kiểm tra thu âm</title>
+    <link rel="stylesheet" href="/style.css">
+    <script type="module" src="/capture.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>HopTrace</header>
+      <h1>Kiểm tra thu âm</h1>
+      <p>Mở <a href="/tone.html" target="_blank" rel="noopener">thẻ phát âm thử</a> hoặc thẻ Google Meet. Khi chia sẻ, chọn thẻ đó và bật chia sẻ âm thanh.</p>
+      <label>
+        <input id="consent" type="checkbox">
+        <span>Tôi đang dùng âm thanh mẫu hoặc đã có sự đồng ý bằng văn bản của tất cả người tham gia.</span>
+      </label>
+      <div class="controls">
+        <button id="start" disabled>Bắt đầu ghi</button>
+        <button id="stop" disabled>Dừng ghi</button>
+        <output id="timer" aria-label="Thời lượng">00:00</output>
+      </div>
+      <p id="status" role="status">Cho phép dùng micrô và chia sẻ âm thanh của thẻ khi trình duyệt hỏi.</p>
+      <section id="result" hidden>
+        <h2>Nghe lại</h2>
+        <audio controls id="playback" preload="metadata"></audio>
+        <a id="download" download="hoptrace-capture.wav">Tải WAV · 16 kHz, mono, 16 bit</a>
+        <p>Tải bản ghi trước khi bắt đầu lượt mới hoặc đóng trang.</p>
+      </section>
+    </main>
+  </body>
+</html>
