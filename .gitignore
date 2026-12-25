@@ -1,0 +1,11 @@
+*.wav
+*.mp3
+*.m4a
+*.mp4
+*.webm
+*.opus
+*.flac
+.env
+.env.*
+private/
+recordings/
