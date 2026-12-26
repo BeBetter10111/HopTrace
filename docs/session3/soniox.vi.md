@@ -21,3 +21,13 @@ python -B -m unittest discover -s experiments/speech -v
 Lệnh `check` đọc 60 phút đầu, kiểm tra WAV mono PCM 16 bit ở 16 kHz và đếm số đoạn đã duyệt trong TSV. Lệnh này chỉ xử lý cục bộ. Mẫu ngày 26/12/2026 có 849 đoạn và 0 đoạn đã duyệt. Chưa có kết quả WER từ Soniox.
 
 Để tạo bản tham chiếu, mở trang đối chiếu của Session 2, chọn WAV gốc, nghe lại từng đoạn, sửa lời và gán người nói. Chọn **Đã kiểm tra** sau khi đối chiếu rồi tải TSV. Dùng đường dẫn TSV đã duyệt cho biến `$reference`. Giữ bản này cố định trước khi xem kết quả của Soniox.
+
+## Dùng bản nháp cục bộ khi chưa có ngân sách
+
+Tệp `Whisper-local-draft.json` trong thư mục riêng của Session 2 chứa lời nói và mốc thời gian từ bản nháp Whisper Small. Dùng tệp này để thử đọc và xử lý bản chép lời. Lệnh dưới đây tạo một bản mới từ TSV gốc chưa duyệt nếu cần. Lệnh không gọi API và không ghi đè tệp đã có.
+
+```powershell
+python -B $tool local-draft $reference (Join-Path $private 'Whisper-local-draft.json')
+```
+
+Mỗi mục trong `tokens` là một đoạn chép lời, với thời gian tính bằng mili giây. Bản nháp hiện chưa có nhãn người nói. Vì bản tham chiếu đang được xây dựng từ chính bản nháp này, công cụ chặn việc dùng nó để tự chấm WER. Để đo chất lượng, cần đối chiếu lời nói với bản ghi gốc rồi so sánh với kết quả nhận dạng độc lập.
