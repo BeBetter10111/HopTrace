@@ -53,3 +53,12 @@ Kết quả phản ánh trải nghiệm của 30 người tham gia. Các kiểm 
 | HT28 | Có | Cuối tháng trước, tìm quy tắc tính tiền xăng theo xe hay theo người. Email hôm sau xác nhận cách tính. |
 | HT29 | Không | Xem lại video để hiểu góp ý của khách. Tháng này chưa tra quyết định của nhóm. |
 | HT30 | Có | Thứ Hai vừa rồi, đối chiếu tin ghim cũ với thông báo sau họp về mức đơn hàng được tặng túi. |
+
+## Phát hiện từ các cuộc phỏng vấn
+
+- HT02, HT08 và HT15 tìm được câu trả lời trong khoảng ba phút hoặc ít hơn nhờ biên bản, thẻ công việc hoặc tài liệu kỹ thuật có người chịu trách nhiệm.
+- HT03 và HT12 không xác minh được quyết định ban đầu. Người tham gia HT03 để riêng 14 câu cho đến khi trưởng nhóm đưa ra quy định mới vào hôm sau. Nhóm HT12 phải biểu quyết lại.
+- HT18 có thay đổi sau cuộc họp trên Slack. Khi trả lời từ bản ghi, HopTrace cần nêu thời điểm của quyết định và giới hạn câu trả lời trong các cuộc họp đã tìm.
+- HT20 cho thấy cần phân biệt người đề xuất với người chốt. HT26 cho thấy một cuộc họp có thể kết thúc khi vấn đề vẫn đang được bàn. Với câu hỏi về quy tắc thoát game, bản ghi buổi đầu chỉ đủ để trả lời rằng chưa tìm thấy quyết định.
+- HT21 và HT24 cần nghe phần tiếp theo để hiểu một câu ngắn đang nói về việc gì. HT30 cần biết quyết định áp dụng cho đợt nào vì tin ghim cũ vẫn hiện ra. Cả ba trường hợp đều phù hợp để thử cách HopTrace trình bày ngữ cảnh và ngày họp.
+- HT22, HT25 và HT27 tìm được thông tin trong khoảng một phút hoặc ít hơn. Tên viết chính xác, ảnh chụp và đồng nghiệp ngồi cạnh đã đáp ứng nhu cầu của họ. HT23 và HT29 cần đường dẫn trong chat hoặc hình ảnh trên màn hình, hai loại thông tin có thể thiếu trong âm thanh.
