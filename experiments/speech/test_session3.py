@@ -197,6 +197,27 @@ class SonioxTest(unittest.TestCase):
                 session3.transcribe(SimpleNamespace())
             read.assert_not_called()
 
+    def test_success_and_failure_delete_both_resources(self):
+        for status in ('completed', 'error', 'failed'):
+            with self.subTest(status=status):
+                client = soniox.Soniox('test')
+                client.request = Mock(side_effect=[
+                    {'id': 'file'}, {'id': 'task'},
+                    {'status': status, 'model': soniox.MODEL, 'audio_duration_ms': 3600000,
+                     'error_type': 'project_monthly_budget_exhausted'},
+                    {'text': 'Chốt', 'tokens': []}, None, None,
+                ])
+                if status == 'completed':
+                    self.assertEqual(client.transcribe(b'synthetic')['text'], 'Chốt')
+                else:
+                    with self.assertRaisesRegex(soniox.SonioxError, 'project_monthly_budget_exhausted'):
+                        client.transcribe(b'synthetic')
+                calls = client.request.call_args_list
+                self.assertEqual(calls[0].args[:2], ('POST', 'files'))
+                self.assertEqual(json.loads(calls[1].args[2])['language_hints'], ['vi', 'en'])
+                self.assertEqual(calls[-2].args, ('DELETE', 'transcriptions/task'))
+                self.assertEqual(calls[-1].args, ('DELETE', 'files/file'))
+
 
 if __name__ == '__main__':
     unittest.main()
