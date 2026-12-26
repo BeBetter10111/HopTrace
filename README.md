@@ -6,6 +6,8 @@ HopTrace helps Vietnamese-speaking teams find past decisions and replay the audi
 
 Copy the [interview worksheet](docs/session2/interviews.vi.md) and [reference transcript template](docs/session2/reference.vi.md) to private storage outside the repository before entering any data. Use them with the Session 1 interview guide and consent checklist below.
 
+The [interview findings](docs/session2/findings.vi.md) meet the Gate 0 demand criterion. Of 30 participants, 23 described looking up a past meeting decision within the previous 30 days. The transcript review and technical checks are pending.
+
 ## Session 1
 
 - [Delivery schedule and decision gates](docs/sessions.md)
