@@ -13,3 +13,34 @@ class MeetCheck(unittest.TestCase):
                     'https://zoom.us/j/123456', 'https://meet.google.com/abc-defg-hij/extra'):
             with self.assertRaises(ValueError):
                 meet_code(url)
+
+    def test_live_segments_and_recording(self):
+        client = Vexa('test')
+        code = 'abc-defg-hij'
+        active = {'id': 42, 'platform': 'google_meet', 'native_meeting_id': code, 'status': 'active'}
+        draft = {'segment_id': 'a', 'text': 'Chốt', 'completed': False}
+        confirmed = {**draft, 'text': 'Chốt ngày mai', 'completed': True}
+        raw = '/recordings/7/media/99/raw?type=audio'
+        audio = b'\x1a\x45\xdf\xa3sample'
+        client.request = Mock(side_effect=[
+            {'id': 42},
+            {**active, 'segments': [draft]},
+            {**active, 'segments': [confirmed]},
+            KeyboardInterrupt(), {},
+            {'recordings': [{'id': 5, 'meeting_id': 41, 'status': 'completed'},
+                            {'id': 7, 'meeting_id': 42, 'status': 'in_progress'}]},
+            {'recordings': [{'id': 7, 'meeting_id': 42, 'status': 'completed'}]},
+            {'raw_url': raw, 'duration_seconds': 1800},
+            audio,
+        ])
+        with patch('vexa.time.sleep'), tempfile.TemporaryDirectory() as directory:
+            meeting_id, count = watch(client, code)
+            result = download(client, meeting_id, Path(directory))
+            self.assertEqual(count, 1)
+            self.assertEqual((Path(directory) / result['recording']).read_bytes(), audio)
+        calls = client.request.call_args_list
+        self.assertTrue(calls[0].args[2]['recording_enabled'])
+        self.assertTrue(calls[0].args[2]['transcribe_enabled'])
+        self.assertEqual(calls[1].args, ('GET', '/transcripts/by-id/42'))
+        self.assertEqual(calls[4].args, ('DELETE', '/bots/google_meet/abc-defg-hij'))
+        self.assertEqual(calls[-1].args, ('GET', raw))
