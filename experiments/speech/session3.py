@@ -43,6 +43,33 @@ def write_private(path: Path, data: dict):
         target.write('\n')
 
 
+def local_draft(args):
+    """Reuse the local Whisper draft without an API call or another inference run."""
+    segments = read_reference(args.draft)
+    if any(segment.reviewed for segment in segments):
+        raise ValueError('Use the original, unreviewed Whisper TSV for the local draft.')
+    tokens = []
+    for segment in segments:
+        token = {
+            'text': segment.text,
+            'start_ms': round(segment.start * 1000),
+            'end_ms': round(segment.end * 1000),
+        }
+        if segment.speaker:
+            token['speaker'] = segment.speaker
+        tokens.append(token)
+    result = {
+        'model': 'openai/whisper-small',
+        'source': 'local_whisper_draft',
+        'source_sha256': hashlib.sha256(args.draft.read_bytes()).hexdigest(),
+        'audio_duration_ms': round(segments[-1].end * 1000),
+        'text': '\n'.join(segment.text for segment in segments),
+        'tokens': tokens,
+    }
+    write_private(args.output, result)
+    return {'model': result['model'], 'segments': len(tokens), 'saved': True}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(required=True)
@@ -50,6 +77,10 @@ def main():
     inspect.add_argument('audio', type=Path)
     inspect.add_argument('reference', type=Path)
     inspect.set_defaults(run=check)
+    local = commands.add_parser('local-draft', help='Convert the existing Whisper TSV offline for workflow checks.')
+    local.add_argument('draft', type=Path)
+    local.add_argument('output', type=Path)
+    local.set_defaults(run=local_draft)
     args = parser.parse_args()
     try:
         print(json.dumps(args.run(args), indent=2))
