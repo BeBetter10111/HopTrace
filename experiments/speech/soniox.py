@@ -90,3 +90,20 @@ def merge_parts(results: list[dict]) -> dict:
         'text': '\n'.join(result['text'] for result in results),
         'tokens': tokens,
     }
+
+
+def upload_audio(wav: bytes) -> bytes:
+    """Use lossless FLAC when FFmpeg is installed, including the ShareX bundled copy."""
+    ffmpeg = shutil.which('ffmpeg')
+    if not ffmpeg and os.name == 'nt':
+        bundled = Path(os.environ.get('ProgramFiles', r'C:\Program Files')) / 'ShareX' / 'ffmpeg.exe'
+        if bundled.is_file():
+            ffmpeg = str(bundled)
+    if not ffmpeg:
+        return wav
+    command = [ffmpeg, '-hide_banner', '-loglevel', 'error', '-f', 'wav', '-i', 'pipe:0',
+               '-c:a', 'flac', '-compression_level', '5', '-f', 'flac', 'pipe:1']
+    result = subprocess.run(command, input=wav, capture_output=True, timeout=120)
+    if result.returncode or not result.stdout.startswith(b'fLaC'):
+        raise RuntimeError('FFmpeg could not encode the sample as FLAC.')
+    return result.stdout
