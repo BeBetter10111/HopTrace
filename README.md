@@ -2,6 +2,10 @@
 
 HopTrace helps Vietnamese-speaking teams find past decisions and replay the audio behind each answer.
 
+## Session 3
+
+The [speech evaluation guide](docs/session3/soniox.vi.md) covers the offline Whisper draft, word error rate and name corrections. The local checks run with Python 3.12 or later and require no API key. The Soniox test is paused because the project has no available balance.
+
 ## Session 2
 
 Copy the [interview worksheet](docs/session2/interviews.vi.md) and [reference transcript template](docs/session2/reference.vi.md) to private storage outside the repository before entering any data. Use them with the Session 1 interview guide and consent checklist below.
