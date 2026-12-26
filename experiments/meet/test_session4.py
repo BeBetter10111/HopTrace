@@ -44,3 +44,13 @@ class MeetCheck(unittest.TestCase):
         self.assertEqual(calls[1].args, ('GET', '/transcripts/by-id/42'))
         self.assertEqual(calls[4].args, ('DELETE', '/bots/google_meet/abc-defg-hij'))
         self.assertEqual(calls[-1].args, ('GET', raw))
+
+    def test_wrong_recording_path_rejected(self):
+        client = Vexa('test')
+        client.request = Mock(side_effect=[
+            {'recordings': [{'id': 7, 'meeting_id': 42, 'status': 'completed'}]},
+            {'raw_url': '/recordings/8/media/99/raw?type=audio'},
+        ])
+        with self.assertRaises(ValueError):
+            client.recording(42)
+        self.assertEqual(client.request.call_count, 2)
