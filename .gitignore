@@ -9,3 +9,4 @@
 .env.*
 private/
 recordings/
+resOfTest/
