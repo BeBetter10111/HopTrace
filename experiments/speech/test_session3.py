@@ -27,6 +27,30 @@ class EvaluationTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'independent'):
                 session3.evaluate(SimpleNamespace(reference=draft, transcript=output))
 
+    def test_vietnamese_tones_and_english(self):
+        self.assertEqual(words('ĐÃ chốt, API!'), words('đã chốt api'))
+        self.assertNotEqual(words('đã'), words('đá'))
+        self.assertEqual(distance(words('đã chốt API'), words('chốt API mới')), 2)
+        reference = [Segment(0, 5, 'S1', 'Nhóm đã chọn API mới', True)]
+        result = score(reference, {'text': 'Nhóm đã chọn API cũ', 'tokens': []})
+        self.assertEqual(result['wer_percent'], 20)
+        self.assertTrue(result['wer_at_most_20_percent'])
+
+    def test_exclusion_applies_to_both_sides(self):
+        reference = [
+            Segment(0, 1, 'S1', 'Chốt', True),
+            Segment(1, 2, '', '[không rõ]', True),
+            Segment(2, 3, 'S2', 'ngày mai', True),
+        ]
+        transcript = {'text': 'Chốt hôm qua ngày mai', 'tokens': [
+            {'text': 'Chốt', 'start_ms': 0, 'end_ms': 500},
+            {'text': ' hôm qua', 'start_ms': 1100, 'end_ms': 1800},
+            {'text': ' ngày mai', 'start_ms': 2100, 'end_ms': 2800},
+        ]}
+        result = score(reference, transcript)
+        self.assertEqual(result['edit_count'], 0)
+        self.assertEqual(result['excluded_seconds'], 1)
+
 
 if __name__ == '__main__':
     unittest.main()
