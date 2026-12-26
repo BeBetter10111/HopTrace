@@ -22,6 +22,11 @@
         <output id="timer" aria-label="Thời lượng">00:00</output>
       </div>
       <p id="status" role="status">Cho phép dùng micrô và chia sẻ âm thanh của thẻ khi trình duyệt hỏi.</p>
+      <div id="levels" hidden>
+        <div><span>Micrô</span><meter id="mic-level" aria-label="Mức âm micrô" min="0" max="1" value="0"></meter></div>
+        <div><span>Âm thanh của thẻ</span><meter id="tab-level" aria-label="Mức âm thẻ" min="0" max="1" value="0"></meter></div>
+        <p>Nói lần lượt với người bên kia để kiểm tra từng nguồn âm thanh.</p>
+      </div>
       <section id="result" hidden>
         <h2>Nghe lại</h2>
         <audio controls id="playback" preload="metadata"></audio>

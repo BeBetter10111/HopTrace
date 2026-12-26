@@ -8,6 +8,7 @@ const status = document.querySelector('#status')
 const result = document.querySelector('#result')
 const playback = document.querySelector('#playback')
 const download = document.querySelector('#download')
+const levels = document.querySelector('#levels')
 
 function report(message, error = false) {
   status.textContent = message
@@ -22,6 +23,19 @@ function showTime(seconds) {
 
 consent.onchange = () => {
   start.disabled = !consent.checked
+}
+
+function monitor(context, source, meter) {
+  const analyser = context.createAnalyser()
+  const buffer = new Float32Array(analyser.fftSize)
+  source.connect(analyser)
+  meter.value = 0
+  return () => {
+    analyser.getFloatTimeDomainData(buffer)
+    let peak = 0
+    for (const sample of buffer) peak = Math.max(peak, Math.abs(sample))
+    meter.value = Math.max(peak, meter.value * 0.7)
+  }
 }
 
 start.onclick = async () => {
@@ -40,6 +54,7 @@ start.onclick = async () => {
   let context
   let recorder
   let timeout
+  let meterTimer
   let finished = false
 
   function releaseTracks() {
@@ -50,6 +65,8 @@ start.onclick = async () => {
     if (finished) return
     finished = true
     clearTimeout(timeout)
+    clearInterval(meterTimer)
+    levels.hidden = true
     releaseTracks()
     recorder?.port.close()
     context?.close()
@@ -124,12 +141,19 @@ start.onclick = async () => {
       showTime(Math.floor(samples / sampleRate))
     }
     // Each input gets half the available range. The worklet outputs silence.
-    for (const stream of [microphone, tab]) {
+    const updateMeters = []
+    for (const [stream, id] of [[microphone, '#mic-level'], [tab, '#tab-level']]) {
       const gain = context.createGain()
       gain.gain.value = 0.5
-      context.createMediaStreamSource(stream).connect(gain).connect(recorder)
+      const source = context.createMediaStreamSource(stream)
+      source.connect(gain).connect(recorder)
+      updateMeters.push(monitor(context, source, document.querySelector(id)))
     }
     recorder.connect(context.destination)
+    levels.hidden = false
+    meterTimer = setInterval(() => {
+      for (const update of updateMeters) update()
+    }, 120)
     for (const track of tracks) track.onended = stopRecording
     stop.onclick = stopRecording
     stop.disabled = false
