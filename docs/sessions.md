@@ -18,7 +18,7 @@ The proposal sets the pilot goals and decision gates. The specification defines 
 | 12 | Weeks 9–10 | 16 | Minutes, actions, approval and Word export |
 | 13 | Weeks 10–11 | 18 | Google Meet bot, live segments and recording import |
 | 14 | Weeks 11–12 | 18 | Quotas, isolation and recovery tests, five-team pilot support |
-| 15 | Week 12 | 6 | Zoom beta conditional on Gate 1, stable P0 and verified authorization |
+| 15 | Week 12 | 6 | Originally allocated to Zoom beta. Deferred after the Session 4 authorization review. |
 | 16 | Weeks 11–13 | 28 | Reserve, fixes, release checks, Gate 2 and case study |
 
 ## Gate 0 · End of week 1
@@ -26,7 +26,7 @@ The proposal sets the pilot goals and decision gates. The specification defines 
 - Require five of ten interviewees to describe a recent search for a past decision. Revise the product promise before Q&A if fewer qualify.
 - Measure word error rate on one consented hour of mixed Vietnamese audio. Require at most 20% and correctable names. Compare another hosted provider if Soniox misses.
 - Verify both sides in three 30-minute Meet recordings. Fix capture first if any fail. Require live Vexa segments and a downloadable recording from each call. Postpone the bot and use tab capture if Vexa fails.
-- Remove Zoom from v1 if the written policy basis or user authorization flow is unclear.
+- The [Session 4 review](session4/zoom.vi.md) deferred Zoom beyond v1 because the hosted Vexa route lacks a verified user authorization flow.
 - Benchmark BGE-M3 on 4 vCPUs and 8 GB RAM alongside live traffic. Require indexing an hour in two minutes, queries under 500 ms and memory below 2 GB. Test a smaller multilingual model if needed.
 
 ## Gate 1 · End of week 9
