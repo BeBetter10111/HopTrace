@@ -70,5 +70,50 @@ class EvaluationTest(unittest.TestCase):
                     session3.evaluate(SimpleNamespace(reference=root / 'draft.tsv', transcript=original))
 
 
+class SonioxTest(unittest.TestCase):
+    def test_key_copy_formats_and_invalid_values(self):
+        for value in ('example-key', 'Bearer example-key', 'Authorization: Bearer example-key',
+                      '$env:SONIOX_API_KEY="example-key"', " 'example-key'\r\n", '\ufeffexample-key\u200b'):
+            self.assertEqual(session3.project_key(value), 'example-key')
+        for value in ('example key', 'example\nkey', 'khóa', '****', '<key>', ''):
+            with self.assertRaises(ValueError) as error:
+                session3.project_key(value)
+            if value:
+                self.assertNotIn(value, str(error.exception))
+
+
+    def test_wav_cut_preserves_first_frames(self):
+        with tempfile.TemporaryDirectory() as folder, patch('soniox.FRAMES', 3):
+            file = Path(folder) / 'sample.wav'
+            with wave.open(str(file), 'wb') as output:
+                output.setparams((1, 2, 16000, 4, 'NONE', ''))
+                output.writeframes(b'12345678')
+            with wave.open(io.BytesIO(soniox.sample(file)), 'rb') as audio:
+                self.assertEqual(audio.getnframes(), 3)
+                self.assertEqual(audio.readframes(3), b'123456')
+
+    def test_diagnostic_only_uploads_silence_and_deletes_it(self):
+        client = soniox.Soniox('test')
+        client.request = Mock(side_effect=[{}, {}, {'id': 'probe'}, None])
+        with patch('soniox.uuid.uuid4', return_value=SimpleNamespace(hex='boundary')):
+            client.check_upload()
+        calls = client.request.call_args_list
+        self.assertEqual([call.args[:2] for call in calls], [
+            ('GET', 'files?limit=1'), ('GET', 'transcriptions?limit=1'),
+            ('POST', 'files'), ('DELETE', 'files/probe'),
+        ])
+        body = calls[2].args[2].split(b'\r\n\r\n', 1)[1].split(b'\r\n--boundary--')[0]
+        with wave.open(io.BytesIO(body), 'rb') as audio:
+            self.assertEqual(audio.getnframes(), 16000)
+            self.assertEqual(audio.readframes(16000), bytes(32000))
+
+    def test_invalid_key_stops_before_reading_recording(self):
+        error = soniox.SonioxError({'error_type': 'unauthenticated'}, 'GET HTTP 401')
+        with patch.dict('os.environ', SONIOX_API_KEY='test'), \
+             patch.object(soniox.Soniox, 'request', side_effect=error), patch('session3.sample') as read:
+            with self.assertRaisesRegex(soniox.SonioxError, 'unauthenticated'):
+                session3.transcribe(SimpleNamespace())
+            read.assert_not_called()
+
 if __name__ == '__main__':
     unittest.main()
