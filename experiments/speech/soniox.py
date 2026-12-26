@@ -55,3 +55,38 @@ def sample(path: Path) -> bytes:
         target.setparams((1, 2, RATE, FRAMES, 'NONE', ''))
         target.writeframes(pcm)
     return output.getvalue()
+
+
+def parts(wav: bytes):
+    """Yield contiguous, independently playable WAVs without resampling."""
+    with wave.open(io.BytesIO(wav), 'rb') as source:
+        frame_count = PART_SECONDS * source.getframerate()
+        while pcm := source.readframes(frame_count):
+            buffer = io.BytesIO()
+            with wave.open(buffer, 'wb') as target:
+                target.setparams(source.getparams())
+                target.writeframes(pcm)
+            yield buffer.getvalue()
+
+
+def merge_parts(results: list[dict]) -> dict:
+    """Convert provider-relative offsets and speaker IDs to a single timeline."""
+    tokens = []
+    for index, result in enumerate(results):
+        offset = index * PART_SECONDS * 1000
+        for original in result['tokens']:
+            token = original.copy()
+            for field in ('start_ms', 'end_ms'):
+                if token.get(field) is not None:
+                    token[field] += offset
+            if token.get('speaker') is not None:
+                token['speaker'] = f'{index + 1:02d}:{token["speaker"]}'
+            tokens.append(token)
+    return {
+        'model': results[0]['model'],
+        'audio_duration_ms': SAMPLE_SECONDS * 1000,
+        'part_seconds': PART_SECONDS,
+        'part_count': len(results),
+        'text': '\n'.join(result['text'] for result in results),
+        'tokens': tokens,
+    }
