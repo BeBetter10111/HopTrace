@@ -195,3 +195,55 @@ class Soniox:
         body = prefix + audio + f'\r\n--{boundary}--\r\n'.encode()
         file = self.request('POST', 'files', body, f'multipart/form-data; boundary={boundary}')
         return file['id']
+
+    def transcribe(self, audio: bytes, resume=None) -> dict:
+        file_id = resume['file_id'] if resume else self.upload(audio)
+        job_id = resume['job_id'] if resume else None
+        cleanup = True
+        try:
+            if not job_id:
+                print('Creating Soniox transcription job...', file=sys.stderr, flush=True)
+                settings = {
+                    'file_id': file_id,
+                    'model': MODEL,
+                    'language_hints': ['vi', 'en'],
+                    'enable_language_identification': True,
+                    'enable_speaker_diarization': True,
+                }
+                job_id = self.request('POST', 'transcriptions', json.dumps(settings).encode())['id']
+            path = f'transcriptions/{job_id}'
+            print('Waiting for Soniox transcription...', file=sys.stderr, flush=True)
+            deadline = time.monotonic() + 1800
+            while time.monotonic() < deadline:
+                job = self.request('GET', path)
+                if job['status'] == 'completed':
+                    print('Downloading transcript...', file=sys.stderr, flush=True)
+                    result = self.request('GET', path + '/transcript')
+                    return {'model': job['model'], 'audio_duration_ms': job['audio_duration_ms'], **result}
+                if job['status'] in ('failed', 'error'):
+                    raise SonioxError(job, 'transcription failed')
+                if job['status'] not in ('queued', 'processing'):
+                    raise RuntimeError('Unexpected Soniox job status. Check the project before retrying.')
+                time.sleep(5)
+            raise ConnectionFailure('status check', TimeoutError())
+        except ConnectionFailure as exc:
+            if job_id:
+                exc.resume = {'file_id': file_id, 'job_id': job_id}
+                cleanup = False
+            raise
+        finally:
+            if cleanup:
+                self.cleanup(file_id, job_id)
+
+    def cleanup(self, file_id, job_id):
+        resources = [f'files/{file_id}']
+        if job_id:
+            resources.insert(0, f'transcriptions/{job_id}')
+        failed = []
+        for resource in resources:
+            try:
+                self.request('DELETE', resource)
+            except (OSError, RuntimeError, http.client.HTTPException):
+                failed.append(resource)
+        if failed:
+            print('Check deletion in the Soniox Console for ' + ', '.join(failed), file=sys.stderr)
