@@ -115,5 +115,57 @@ class SonioxTest(unittest.TestCase):
                 session3.transcribe(SimpleNamespace())
             read.assert_not_called()
 
+    def test_retry_preserves_failed_attempt_and_protects_completed_result(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / 'result.json'
+            session3.reserve_result(output, 'same-audio', False)
+            with self.assertRaisesRegex(ValueError, 'differs'):
+                session3.reserve_result(output, 'other-audio', True)
+            session3.reserve_result(output, 'same-audio', True)
+            self.assertEqual(len(list(output.parent.glob('result-pending-*.json'))), 1)
+            session3.finish_result(output, {'text': 'Chốt', 'tokens': []})
+            with self.assertRaisesRegex(ValueError, 'protected'):
+                session3.reserve_result(output, 'same-audio', True)
+            self.assertEqual(json.loads(output.read_text(encoding='utf-8'))['text'], 'Chốt')
+
+    def test_provider_failure_records_code_only(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / 'result.json'
+            args = SimpleNamespace(audio=None, output=output, retry=False, split=False)
+            failure = soniox.SonioxError({
+                'error_type': 'organization_balance_exhausted', 'error_message': 'private details',
+            }, 'transcription failed')
+            with patch.dict('os.environ', SONIOX_API_KEY='test'), patch.object(soniox.Soniox, 'check_access'), \
+                 patch('session3.sample', return_value=b'fake'), \
+                 patch('session3.upload_audio', return_value=b'fake'), \
+                 patch.object(soniox.Soniox, 'transcribe', side_effect=failure):
+                with self.assertRaisesRegex(soniox.SonioxError, 'organization_balance_exhausted'):
+                    session3.transcribe(args)
+            saved = json.loads(output.read_text(encoding='utf-8'))
+            self.assertEqual(saved['status'], 'failed')
+            self.assertEqual(saved['error_type'], 'organization_balance_exhausted')
+            self.assertNotIn('private details', str(saved))
+
+    def test_interrupted_download_can_resume_without_new_upload(self):
+        client = soniox.Soniox('test')
+        client._request = Mock(side_effect=[
+            {'id': 'file'}, {'id': 'task'},
+            {'status': 'completed', 'model': soniox.MODEL, 'audio_duration_ms': 3600000},
+            ConnectionResetError(10054, 'test'), ConnectionResetError(10054, 'test'),
+            ConnectionResetError(10054, 'test'),
+        ])
+        with patch('soniox.time.sleep'), self.assertRaises(soniox.ConnectionFailure) as error:
+            client.transcribe(b'fLaCsynthetic')
+        self.assertEqual(error.exception.stage, 'transcript download')
+        self.assertEqual(client._request.call_count, 6)
+        self.assertIn(b'filename="sample.flac"', client._request.call_args_list[0].args[2])
+        client._request = Mock(side_effect=[
+            {'status': 'completed', 'model': soniox.MODEL, 'audio_duration_ms': 3600000},
+            {'text': 'Chốt', 'tokens': []}, None, None,
+        ])
+        client.transcribe(b'', error.exception.resume)
+        self.assertEqual([call.args[0] for call in client._request.call_args_list],
+                         ['GET', 'GET', 'DELETE', 'DELETE'])
+
 if __name__ == '__main__':
     unittest.main()
