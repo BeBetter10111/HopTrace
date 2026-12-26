@@ -85,3 +85,20 @@ python -B $tool score $reference $result
 WER bằng tổng số lần thay, thêm và xóa tối thiểu chia cho số từ trong bản tham chiếu. Công cụ chuẩn hóa Unicode, bỏ khác biệt chữ hoa và dấu câu, giữ dấu tiếng Việt và đếm từng đơn vị chữ hoặc số. Ví dụ, “đã chốt API” có ba đơn vị. Ngưỡng 20% dùng số lỗi gốc trước khi làm tròn.
 
 Đặt mỗi khoảng không nghe rõ trên một dòng riêng với lời nói `[không rõ]`. Công cụ loại khoảng đó khỏi cả hai bản theo điểm giữa của từng token Soniox và báo tổng số giây đã loại. Nếu các khoảng này chồng lên lời rõ, cần tách lại dòng trước khi đo. Luôn ghi số từ, số lỗi, số giây bị loại và phiên bản mô hình cùng kết quả.
+
+## Sửa tên
+
+Tạo tệp `edits.json` trong thư mục riêng. Ví dụ dưới đây dùng tên giả. Dùng nhãn người nói thực tế từ trường `speaker` của token. Có thể bỏ một trong hai nhóm khi chỉ cần sửa tên hoặc đổi nhãn.
+
+```json
+{
+  "speakers": {"1": "S1", "2": "S2"},
+  "names": {"Nguyễn An": "Nguyễn Ân"}
+}
+```
+
+```powershell
+python -B $tool correct $result (Join-Path $private 'edits.json') (Join-Path $private 'Soniox-corrected.json')
+```
+
+Kiểm tra tên mới trong bản sao và đối chiếu nhãn người nói với bản ghi. Mỗi tên trong `names` được thay ở mọi lần xuất hiện khớp nguyên tên. WER dùng bản gốc trước khi sửa. Bản sao chứa văn bản đã sửa và bảng đổi nhãn để kiểm tra thủ công.
