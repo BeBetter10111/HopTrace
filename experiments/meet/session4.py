@@ -9,6 +9,7 @@ import sys
 import wave
 from pathlib import Path
 
+from vexa import BOT_NAME, Vexa, download, meet_code, watch
 
 
 def check_wav(path):
@@ -31,6 +32,25 @@ def check_wav(path):
         return seconds
 
 
+def private_folder(path):
+    folder = path.expanduser().resolve()
+    if folder.is_relative_to(Path(__file__).resolve().parents[2]):
+        raise ValueError('Chọn thư mục lưu bên ngoài repo.')
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
+def api_client():
+    key = os.getenv('VEXA_API_KEY', '').strip()
+    if not key:
+        if not sys.stdin.isatty():
+            raise ValueError('Chạy trong terminal để nhập khóa ẩn hoặc thiết lập VEXA_API_KEY.')
+        key = getpass.getpass('Khóa API Vexa: ').strip()
+    if not key or not key.isascii() or not key.isprintable() or any(char.isspace() for char in key):
+        raise ValueError('Nhập đúng khóa dự án Vexa.')
+    return Vexa(key)
+
+
 def main():
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, 'reconfigure'):
@@ -39,9 +59,18 @@ def main():
     commands = parser.add_subparsers(dest='action', required=True)
     check = commands.add_parser('check', help='Kiểm tra WAV cục bộ.')
     check.add_argument('audio', type=Path)
+
+    retry = commands.add_parser('download', help='Chỉ tải lại bản ghi của tác vụ đã kết thúc.')
+    retry.add_argument('meeting_id', type=int)
+    retry.add_argument('--output', type=Path, default=Path.home() / 'Documents/HopTrace-Private/Session4')
     args = parser.parse_args()
     if args.action == 'check':
         check_wav(args.audio)
+        return
+    if args.action == 'download':
+        if args.meeting_id < 1:
+            raise ValueError('Mã cuộc họp Vexa phải là số dương.')
+        print(json.dumps(download(api_client(), args.meeting_id, private_folder(args.output))))
         return
 
 
