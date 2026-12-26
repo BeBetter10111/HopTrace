@@ -70,6 +70,57 @@ def local_draft(args):
     return {'model': result['model'], 'segments': len(tokens), 'saved': True}
 
 
+def evaluate(args):
+    segments = read_reference(args.reference)
+    unreviewed = sum(not segment.reviewed for segment in segments)
+    if unreviewed:
+        raise ValueError(f'{unreviewed} segments still need review. Use the checked Session 2 export.')
+    transcript = json.loads(args.transcript.read_text(encoding='utf-8-sig'))
+    if transcript.get('source') == 'local_whisper_draft':
+        raise ValueError('The local draft is for workflow checks only. Use independent material for WER.')
+    if transcript.get('corrected'):
+        raise ValueError('Use the original transcript for WER.')
+    if abs(transcript['audio_duration_ms'] - SAMPLE_SECONDS * 1000) > 1000:
+        raise ValueError('Expected a one-hour Soniox transcript.')
+    result = score(segments, transcript)
+    if 'part_count' in transcript:
+        result['part_count'] = transcript['part_count']
+    result['model'] = transcript['model']
+    result['reference_sha256'] = hashlib.sha256(args.reference.read_bytes()).hexdigest()
+    return result
+
+
+def correct(args):
+    original = json.loads(args.transcript.read_text(encoding='utf-8-sig'))
+    edits = json.loads(args.edits.read_text(encoding='utf-8-sig'))
+    speakers = edits.get('speakers', {})
+    names = edits.get('names', {})
+    if not speakers and not names:
+        raise ValueError('Provide at least one speaker label or name correction.')
+    if any(not value.strip() for value in [*speakers.values(), *names.values()]):
+        raise ValueError('Corrected names must be nonempty.')
+    labels = {str(token['speaker']) for token in original['tokens'] if token.get('speaker') is not None}
+    if not speakers.keys() <= labels:
+        raise ValueError('Unknown speaker label.')
+    text = original['text']
+    if names:
+        if any(not old.strip() or old not in text for old in names):
+            raise ValueError('A name to correct was not found in the transcript.')
+        # Match whole names in the original once, without cascading replacements.
+        pattern = '|'.join(re.escape(name) for name in sorted(names, key=len, reverse=True))
+        text = re.sub(r'(?<!\w)(?:' + pattern + r')(?!\w)', lambda match: names[match[0]], text)
+        if text == original['text']:
+            raise ValueError('No matching full name was changed.')
+    # Keep raw tokens intact. The corrected copy stores display labels and edited prose.
+    write_private(args.output, {
+        'corrected': True,
+        'source_sha256': hashlib.sha256(args.transcript.read_bytes()).hexdigest(),
+        'text': text,
+        'speaker_names': speakers,
+    })
+    return {'speaker_labels_renamed': len(speakers), 'name_corrections': len(names)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(required=True)
@@ -81,6 +132,15 @@ def main():
     local.add_argument('draft', type=Path)
     local.add_argument('output', type=Path)
     local.set_defaults(run=local_draft)
+    measure = commands.add_parser('score', help='Measure WER against a reviewed TSV.')
+    measure.add_argument('reference', type=Path)
+    measure.add_argument('transcript', type=Path)
+    measure.set_defaults(run=evaluate)
+    edit = commands.add_parser('correct', help='Apply local name and speaker corrections to a copy.')
+    edit.add_argument('transcript', type=Path)
+    edit.add_argument('edits', type=Path)
+    edit.add_argument('output', type=Path)
+    edit.set_defaults(run=correct)
     args = parser.parse_args()
     try:
         print(json.dumps(args.run(args), indent=2))
