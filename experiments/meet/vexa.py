@@ -136,3 +136,17 @@ def watch(client, code):
     if not meeting_id:
         raise RuntimeError('Thiếu mã cuộc họp Vexa. Kiểm tra trên Vexa trước khi thử lại.')
     return meeting_id, len(seen)
+
+
+def download(client, meeting_id, output: Path):
+    deadline = time.monotonic() + 180
+    while time.monotonic() < deadline:
+        recording = client.recording(meeting_id)
+        if recording:
+            extension, data, duration = recording
+            target = output / f'vexa-{meeting_id}.{extension}'
+            with target.open('xb') as file:
+                file.write(data)
+            return {'recording': target.name, 'bytes': len(data), 'duration_seconds': duration}
+        time.sleep(3)
+    raise RuntimeError('Chưa có bản ghi hoàn tất. Dùng lệnh download với mã Vexa, không cần gọi bot lại.')
