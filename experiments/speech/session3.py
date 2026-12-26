@@ -43,6 +43,36 @@ def write_private(path: Path, data: dict):
         target.write('\n')
 
 
+def reserve_result(path: Path, digest: str, retry: bool, split=False):
+    state = {'status': 'pending', 'sample_sha256': digest}
+    if split:
+        state['parts'] = []
+    if retry:
+        if path.resolve().is_relative_to(Path(__file__).resolve().parents[2]):
+            raise ValueError('Choose an output path outside the repository.')
+        previous = json.loads(path.read_text(encoding='utf-8-sig'))
+        if previous.get('status') not in ('pending', 'failed') or 'tokens' in previous or 'text' in previous:
+            raise ValueError('Retry requires an incomplete result. Existing transcripts are protected.')
+        if previous.get('sample_sha256') != digest:
+            raise ValueError('The input audio differs from the previous run.')
+        if path.with_name(path.name + '.tmp').exists():
+            raise ValueError('Check the temporary output before retrying.')
+        if 'parts' in previous or previous.get('resume'):
+            if split != ('parts' in previous):
+                raise ValueError('Retry with the same single-file or split mode as the previous run.')
+            return previous
+        archive = path.with_name(f'{path.stem}-{previous["status"]}-{uuid.uuid4().hex[:8]}.json')
+        path.rename(archive)
+    write_private(path, state)
+    return state
+
+
+def finish_result(path: Path, result: dict):
+    temporary = path.with_name(path.name + '.tmp')
+    write_private(temporary, result)
+    temporary.replace(path)
+
+
 def local_draft(args):
     """Reuse the local Whisper draft without an API call or another inference run."""
     segments = read_reference(args.draft)
@@ -68,6 +98,80 @@ def local_draft(args):
     }
     write_private(args.output, result)
     return {'model': result['model'], 'segments': len(tokens), 'saved': True}
+
+
+def transcribe_parts(client, wav, output, state):
+    completed = state['parts']
+    count = SAMPLE_SECONDS // PART_SECONDS
+    if len(completed) > count:
+        raise ValueError('Invalid saved part count.')
+    for index, part in enumerate(parts(wav)):
+        if index < len(completed):
+            continue
+        minutes = PART_SECONDS // 60
+        print(f'Part {index + 1}/{count} ({index * minutes:02d}-{(index + 1) * minutes:02d} min)', flush=True)
+        resume = state.get('resume')
+        result = client.transcribe(b'' if resume else upload_audio(part), resume)
+        if abs(result['audio_duration_ms'] - PART_SECONDS * 1000) > 1000:
+            raise ValueError('Soniox reported an unexpected part duration. Check the job before retrying.')
+        completed.append(result)
+        state.pop('resume', None)
+        finish_result(output, state)
+    if len(completed) != count:
+        raise ValueError('Incomplete one-hour sample.')
+    return merge_parts(completed)
+
+
+def project_key(value: str) -> str:
+    # Copying a key from a shell example can include an assignment or an auth header.
+    key = value.translate(str.maketrans('', '', '\ufeff\u200b\u200c\u200d\u2060')).strip()
+    key = re.sub(r'^(?:\$env:)?SONIOX_API_KEY\s*=\s*', '', key, flags=re.I)
+    key = re.sub(r'^Authorization\s*:\s*', '', key, flags=re.I)
+    key = key.strip(' \'"')
+    key = re.sub(r'^Bearer\s+', '', key, flags=re.I).strip(' \'"')
+    if not key:
+        raise ValueError('No project API key was entered.')
+    if not key.isascii():
+        raise ValueError('The pasted value contains non-ASCII characters. Copy the full key from API keys.')
+    if any(char.isspace() for char in key):
+        raise ValueError('The pasted value contains spaces or line breaks. Copy only the project API key.')
+    if not key.isprintable() or any(char in key for char in '"\'<>*'):
+        raise ValueError('The key contains unexpected symbols. Use the full key, not a masked value.')
+    return key
+
+
+def soniox_client():
+    return Soniox(project_key(os.environ.get('SONIOX_API_KEY', '')))
+
+
+def diagnose(args):
+    return soniox_client().check_upload()
+
+
+def transcribe(args):
+    client = soniox_client()
+    client.check_access()
+    wav = sample(args.audio)
+    # Reserve the output before submitting a billable request.
+    digest = hashlib.sha256(wav).hexdigest()
+    state = reserve_result(args.output, digest, args.retry, args.split)
+    try:
+        if args.split:
+            result = transcribe_parts(client, wav, args.output, state)
+        else:
+            resume = state.get('resume')
+            result = client.transcribe(b'' if resume else upload_audio(wav), resume)
+    except ConnectionFailure as exc:
+        state.update(status='pending', stage=exc.stage, network_error=exc.code, resume=exc.resume)
+        finish_result(args.output, state)
+        raise
+    except SonioxError as exc:
+        state.update(status='failed', error_type=exc.code, resume=None)
+        finish_result(args.output, state)
+        raise
+    result['sample_sha256'] = digest
+    finish_result(args.output, result)
+    return {'model': result['model'], 'tokens': len(result['tokens']), 'saved': True}
 
 
 def evaluate(args):
@@ -132,6 +236,16 @@ def main():
     local.add_argument('draft', type=Path)
     local.add_argument('output', type=Path)
     local.set_defaults(run=local_draft)
+    probe = commands.add_parser('diagnose', help='Check access with a one-second silent WAV and no transcription.')
+    probe.set_defaults(run=diagnose)
+    send = commands.add_parser('transcribe', help='Submit the first hour to Soniox.')
+    send.add_argument('audio', type=Path)
+    send.add_argument('output', type=Path)
+    send.add_argument('--retry', action='store_true', help='Archive an incomplete result for the same audio.')
+    send.add_argument('--split', action='store_true', help='Use twelve five-minute requests and save progress.')
+    send.add_argument('--confirm-soniox', action='store_true', required=True,
+                      help='Confirm participant permission for Soniox processing and paid access.')
+    send.set_defaults(run=transcribe)
     measure = commands.add_parser('score', help='Measure WER against a reviewed TSV.')
     measure.add_argument('reference', type=Path)
     measure.add_argument('transcript', type=Path)
