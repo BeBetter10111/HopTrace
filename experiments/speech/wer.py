@@ -67,3 +67,46 @@ def distance(reference: list[str], hypothesis: list[str]) -> int:
                 current.append(1 + min(previous[j - 1], previous[j], current[-1]))
         previous = current
     return previous[-1]
+
+
+def prepare_reference(segments: list[Segment]) -> tuple[list[str], list[tuple[float, float]]]:
+    reference = []
+    excluded = []
+    for segment in segments:
+        if segment.text.casefold() == '[không rõ]':
+            if excluded and segment.start <= excluded[-1][1]:
+                start, end = excluded[-1]
+                excluded[-1] = (start, max(end, segment.end))
+            else:
+                excluded.append((segment.start, segment.end))
+        elif '[không rõ]' in segment.text.casefold():
+            raise ValueError('Put each unclear interval on its own timed row before scoring.')
+        else:
+            reference.extend(words(segment.text))
+    if not reference:
+        raise ValueError('The reference contains no scorable words.')
+    for segment in segments:
+        if segment.text.casefold() != '[không rõ]' and any(
+            segment.start < end and segment.end > start for start, end in excluded
+        ):
+            raise ValueError('An unclear interval overlaps a scored row. Split the rows first.')
+    return reference, excluded
+
+
+def hypothesis_text(transcript: dict, excluded: list[tuple[float, float]]) -> str:
+    if not isinstance(transcript.get('text'), str) or not isinstance(transcript.get('tokens'), list):
+        raise ValueError('Expected a Soniox transcript containing text and tokens.')
+    if not excluded:
+        return transcript['text']
+    pieces = []
+    for token in transcript['tokens']:
+        text = token['text']
+        if not text.strip():
+            pieces.append(text)
+            continue
+        midpoint = (token['start_ms'] + token['end_ms']) / 2000
+        if any(start <= midpoint < end for start, end in excluded):
+            pieces.append(' ')
+        else:
+            pieces.append(text)
+    return ''.join(pieces)
