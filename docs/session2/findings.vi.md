@@ -18,3 +18,38 @@ Trong 20 ghi chú đầu có 16 người đạt tiêu chí. Trong 10 ghi chú b�
 | **Tổng** | **23** | **7** | **30** |
 
 Kết quả phản ánh trải nghiệm của 30 người tham gia. Các kiểm tra kỹ thuật ở Session 3–5 vẫn cần hoàn thành trước khi kết luận toàn bộ Gate 0.
+
+## Đối chiếu từng mã
+
+| Mã | Kết quả | Căn cứ |
+| --- | --- | --- |
+| HT01 | Có | Hôm qua, tìm lại chỉ số đánh giá đã chốt. |
+| HT02 | Có | Tuần rồi, kiểm tra hạn nhận phản hồi trong biên bản. |
+| HT03 | Có | Chín ngày trước, tra quy tắc gán nhãn nhưng chưa xác minh được quyết định cũ. |
+| HT04 | Không | Chỉ xem lịch dùng máy hiện tại. |
+| HT05 | Có | Ba tuần trước, tìm lý do loại mẫu trong bản ghi. |
+| HT06 | Không | Lần tra quyết định gần nhất cách đây khoảng hai tháng. |
+| HT07 | Có | Tối qua, tìm phương án lưu giỏ hàng đã thống nhất. |
+| HT08 | Có | Tuần trước, kiểm tra người phụ trách demo trên Trello. |
+| HT09 | Có | Tuần trước, đối chiếu hai buổi họp về bước xác nhận email. |
+| HT10 | Không | Chỉ kiểm tra phần báo cáo còn thiếu. |
+| HT11 | Có | Năm ngày trước, kiểm tra quy tắc hủy đơn trong phụ đề. |
+| HT12 | Có | Hôm kia, tìm quyết định về ngôn ngữ thuyết trình rồi phải biểu quyết lại. |
+| HT13 | Có | Trong tháng qua, tra điều kiện phát hành tính năng xuất Excel. |
+| HT14 | Có | Tuần trước, kiểm tra điều kiện áp dụng mức giảm giá. |
+| HT15 | Có | Hai tuần trước, đọc tài liệu để tìm lý do giữ hàng đợi cũ. |
+| HT16 | Có | Hôm qua, đối chiếu quy định gia hạn sau cuộc họp tuần. |
+| HT17 | Không | Chỉ tra mã đơn và tài xế trong bảng bàn giao. |
+| HT18 | Có | Tuần rồi, kiểm tra ngày chạy quảng cáo sau khi lịch thay đổi. |
+| HT19 | Có | Ba tuần trước, xác minh người phụ trách vòng phỏng vấn kỹ thuật. |
+| HT20 | Có | Đầu tuần, nghe lại cách tính tài khoản nội bộ để sửa báo cáo. |
+| HT21 | Có | Tháng này, tra lại việc có tính phiếu của sinh viên năm nhất vào tổng số phiếu hay không. |
+| HT22 | Có | Tuần rồi, tìm tên tiếng Anh của khoa đã thống nhất trong buổi họp. |
+| HT23 | Không | Đã biết bộ dữ liệu cần dùng, chỉ tìm đường dẫn. |
+| HT24 | Có | Tháng này, tìm quyết định cắt cảnh phỏng vấn rồi phải gửi hai bản để chọn lại. |
+| HT25 | Có | Hôm qua, xem lại ảnh ghi phương án in hai mặt đã bàn trong nhóm. |
+| HT26 | Không | Lần tìm quy tắc xử lý khi thoát game đã hơn một tháng trước. |
+| HT27 | Có | Tuần trước, hỏi đồng nghiệp về chính sách chụp món miễn phí vừa được nhắc trong buổi họp. |
+| HT28 | Có | Cuối tháng trước, tìm quy tắc tính tiền xăng theo xe hay theo người. Email hôm sau xác nhận cách tính. |
+| HT29 | Không | Xem lại video để hiểu góp ý của khách. Tháng này chưa tra quyết định của nhóm. |
+| HT30 | Có | Thứ Hai vừa rồi, đối chiếu tin ghim cũ với thông báo sau họp về mức đơn hàng được tặng túi. |
