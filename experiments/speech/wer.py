@@ -110,3 +110,17 @@ def hypothesis_text(transcript: dict, excluded: list[tuple[float, float]]) -> st
         else:
             pieces.append(text)
     return ''.join(pieces)
+
+
+def score(segments: list[Segment], transcript: dict) -> dict:
+    reference, excluded = prepare_reference(segments)
+    hypothesis = words(hypothesis_text(transcript, excluded))
+    errors = distance(reference, hypothesis)
+    return {
+        'reference_words': len(reference),
+        'hypothesis_words': len(hypothesis),
+        'edit_count': errors,
+        'wer_percent': round(100 * errors / len(reference), 4),
+        'excluded_seconds': round(sum(end - start for start, end in excluded), 3),
+        'wer_at_most_20_percent': errors * 5 <= len(reference),
+    }
