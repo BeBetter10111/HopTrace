@@ -44,3 +44,26 @@ def read_reference(path: Path) -> list[Segment]:
     if not segments:
         raise ValueError('The reference is empty.')
     return segments
+
+
+def words(text: str) -> list[str]:
+    normalized = unicodedata.normalize('NFC', text.casefold())
+    return re.findall(r'[^\W_]+', normalized)
+
+
+def distance(reference: list[str], hypothesis: list[str]) -> int:
+    """Exact Levenshtein distance with one row of working memory."""
+    if reference == hypothesis:
+        return 0
+    if len(hypothesis) > len(reference):
+        reference, hypothesis = hypothesis, reference
+    previous = list(range(len(hypothesis) + 1))
+    for i, expected in enumerate(reference, 1):
+        current = [i]
+        for j, actual in enumerate(hypothesis, 1):
+            if expected == actual:
+                current.append(previous[j - 1])
+            else:
+                current.append(1 + min(previous[j - 1], previous[j], current[-1]))
+        previous = current
+    return previous[-1]
