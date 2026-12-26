@@ -51,6 +51,24 @@ class EvaluationTest(unittest.TestCase):
         self.assertEqual(result['edit_count'], 0)
         self.assertEqual(result['excluded_seconds'], 1)
 
+    def test_draft_is_rejected_and_corrected_copy_preserves_original(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            original = root / 'original.json'
+            edits = root / 'edits.json'
+            corrected = root / 'corrected.json'
+            data = {'text': 'An và Anh', 'tokens': [{'speaker': '1'}]}
+            original.write_text(json.dumps(data), encoding='utf-8')
+            edits.write_text(json.dumps({'speakers': {'1': 'S1'}, 'names': {'An': 'Ân'}}), encoding='utf-8')
+            session3.correct(SimpleNamespace(transcript=original, edits=edits, output=corrected))
+            self.assertEqual(json.loads(original.read_text(encoding='utf-8')), data)
+            copy = json.loads(corrected.read_text(encoding='utf-8'))
+            self.assertEqual(copy['text'], 'Ân và Anh')
+            self.assertEqual(copy['speaker_names'], {'1': 'S1'})
+            with patch('session3.read_reference', return_value=[Segment(0, 1, '', 'An', False)]):
+                with self.assertRaisesRegex(ValueError, 'need review'):
+                    session3.evaluate(SimpleNamespace(reference=root / 'draft.tsv', transcript=original))
+
 
 if __name__ == '__main__':
     unittest.main()
