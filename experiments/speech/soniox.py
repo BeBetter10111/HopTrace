@@ -107,3 +107,91 @@ def upload_audio(wav: bytes) -> bytes:
     if result.returncode or not result.stdout.startswith(b'fLaC'):
         raise RuntimeError('FFmpeg could not encode the sample as FLAC.')
     return result.stdout
+
+
+class ConnectionFailure(RuntimeError):
+    def __init__(self, stage, cause):
+        self.stage = stage
+        self.code = getattr(cause, 'errno', None) or type(cause).__name__
+        self.resume = None
+        super().__init__(f'Soniox connection interrupted during {stage} ({self.code}).')
+
+
+class Soniox:
+    def __init__(self, key: str):
+        self.key = key
+
+    def check_access(self):
+        # Reject an invalid key before sending a large body. Never print project data.
+        for resource in ('files', 'transcriptions'):
+            self.request('GET', resource + '?limit=1')
+            print(f'Soniox {resource} access OK.', file=sys.stderr, flush=True)
+
+    def check_upload(self):
+        """Exercise file write and deletion without reading a recording or creating a job."""
+        self.check_access()
+        buffer = io.BytesIO()
+        with wave.open(buffer, 'wb') as silence:
+            silence.setparams((1, 2, RATE, RATE, 'NONE', ''))
+            silence.writeframes(bytes(RATE * 2))
+        file_id = self.upload(buffer.getvalue())
+        print('Synthetic WAV upload OK.', file=sys.stderr, flush=True)
+        self.request('DELETE', f'files/{file_id}')
+        return {'synthetic_file_deleted': True, 'transcription_submitted': False}
+
+    def request(self, method: str, path: str, body=None, content_type='application/json'):
+        if method == 'GET':
+            if '?limit=1' in path:
+                stage = 'access check'
+            else:
+                stage = 'transcript download' if path.endswith('/transcript') else 'status check'
+        elif method == 'DELETE':
+            stage = 'cleanup'
+        else:
+            stage = 'file upload' if path == 'files' else 'job creation'
+        # Reads are safe to repeat. Never automatically submit another billable POST.
+        for attempt in range(3 if method == 'GET' else 1):
+            try:
+                return self._request(method, path, body, content_type)
+            except (OSError, http.client.HTTPException) as exc:
+                if method != 'GET' or attempt == 2:
+                    raise ConnectionFailure(stage, exc) from exc
+                time.sleep(2 ** attempt)
+
+    def _request(self, method, path, body, content_type):
+        connection = http.client.HTTPSConnection('api.soniox.com', timeout=120)
+        headers = {'Authorization': f'Bearer {self.key}', 'Content-Type': content_type}
+        try:
+            try:
+                connection.request(method, '/v1/' + path, body, headers)
+            except (ConnectionResetError, BrokenPipeError):
+                # A server may reject the request before the client finishes sending it.
+                # Read any HTTP response already buffered so that 401/403 remain visible.
+                if method != 'POST':
+                    raise
+            response = connection.getresponse()
+            if method == 'DELETE' and response.status == 404:
+                return
+            if not 200 <= response.status < 300:
+                try:
+                    details = json.load(response)
+                except (ValueError, UnicodeError):
+                    details = {}
+                raise SonioxError(details, f'{method} HTTP {response.status}')
+            if method != 'DELETE':
+                return json.load(response)
+        finally:
+            connection.close()
+
+    def upload(self, audio: bytes) -> str:
+        extension = 'flac' if audio.startswith(b'fLaC') else 'wav'
+        print(f'Uploading {extension.upper()} ({len(audio) / 1_000_000:.1f} MB)...', file=sys.stderr, flush=True)
+        boundary = uuid.uuid4().hex
+        prefix = (
+            f'--{boundary}\r\n'
+            f'Content-Disposition: form-data; name="file"; filename="sample.{extension}"\r\n'
+            f'Content-Type: audio/{extension}\r\n\r\n'
+        ).encode()
+        body = prefix + audio + f'\r\n--{boundary}--\r\n'.encode()
+        file = self.request('POST', 'files', body, f'multipart/form-data; boundary={boundary}')
+        return file['id']
