@@ -36,3 +36,15 @@ Vexa công bố tín dụng dùng thử cho tài khoản mới. Kiểm tra số 
    ```powershell
    python -B -X utf8 experiments/meet/session4.py download 12345
    ```
+
+## Kết quả
+
+Chrome và Edge đã qua kiểm tra hai tín hiệu giả lập và các nút tua. Bộ xử lý PCM và bộ xuất WAV đã chạy ba lượt mô phỏng 30 phút trên Node. Mỗi lượt tạo đúng 28.800.000 mẫu và tệp WAV dài 57.600.044 byte. Bốn bài kiểm thử Vexa dùng phản hồi giả lập, gồm xác nhận đoạn, tải đúng bản ghi và dừng bot khi lỗi. Các kiểm tra này chưa xác nhận cuộc gọi thật.
+
+| Cuộc gọi | Trình duyệt | Thời lượng | Cả hai phía ở ba mốc | Đoạn nhận trực tiếp | Bản ghi Vexa phát được |
+| --- | --- | --- | --- | --- | --- |
+| 1 | — | — | Chờ thử | — | — |
+| 2 | — | — | Chờ thử | — | — |
+| 3 | — | — | Chờ thử | — | — |
+
+Lưu kết quả thực tế trong bản sao riêng. Nếu bất kỳ cuộc nào mất một phía, sửa phần thu trước. Nếu Vexa thiếu phụ đề trực tiếp hoặc bản ghi ở bất kỳ cuộc nào, tiếp tục dùng thu âm tab và hoãn bot.
