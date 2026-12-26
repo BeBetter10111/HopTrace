@@ -17,3 +17,35 @@ def meet_code(url):
     if not match:
         raise ValueError('Use a Google Meet link in the form https://meet.google.com/abc-defg-hij.')
     return match[1]
+
+
+class Vexa:
+    def __init__(self, key):
+        self.key = key
+
+    def request(self, method, path, body=None):
+        connection = http.client.HTTPSConnection(HOST, timeout=20)
+        headers = {'X-API-Key': self.key, 'Content-Type': 'application/json'}
+        try:
+            connection.request(method, path, json.dumps(body) if body else None, headers)
+            response = connection.getresponse()
+            if not 200 <= response.status < 300:
+                raise RuntimeError(f'Vexa {method} returned HTTP {response.status}.')
+            if path.startswith('/recordings/') and '/raw' in path:
+                return response.read()
+            data = response.read()
+            return json.loads(data) if data else {}
+        finally:
+            connection.close()
+
+    def join(self, code):
+        return self.request('POST', '/bots', {
+            'platform': 'google_meet',
+            'native_meeting_id': code,
+            'bot_name': BOT_NAME,
+            'transcribe_enabled': True,
+            'recording_enabled': True,
+        })
+
+    def leave(self, code):
+        self.request('DELETE', f'/bots/google_meet/{code}')
