@@ -51,3 +51,27 @@ python -B $tool transcribe $audio $result --confirm-soniox
 Thử nghiệm dùng `stt-async-v6` với gợi ý tiếng Việt và tiếng Anh, nhận dạng ngôn ngữ và tách người nói. Công cụ gửi đúng 60 phút đầu tới API tệp, lưu kết quả ngoài repo và yêu cầu xóa cả tác vụ lẫn tệp trên Soniox. Nếu công cụ báo lỗi xóa, kiểm tra các mã được báo trong Soniox Console. [Quy trình xử lý tệp](https://docs.soniox.com/stt/async/async-transcription) · [Chính sách lưu trữ](https://docs.soniox.com/security-and-privacy)
 
 Nếu có FFmpeg trong PATH hoặc trong thư mục ShareX trên Windows, công cụ nén mẫu sang FLAC không mất dữ liệu trong bộ nhớ trước khi gửi. Nếu thiếu FFmpeg, công cụ gửi WAV. Mã băm luôn tính trên WAV gốc của 60 phút đầu.
+
+## Khi tác vụ thất bại
+
+Khi gặp lỗi `10054` trong lúc tải tệp, kiểm tra khóa và kết nối trước khi gửi lại. Lệnh sau kiểm tra quyền đọc danh sách tệp và tác vụ, tải một giây im lặng tổng hợp rồi xóa tệp thử. Lệnh không đọc bản phỏng vấn và không tạo tác vụ chép lời.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-soniox.ps1 -Diagnose
+```
+
+Nếu gặp HTTP 401, kiểm tra khóa dự án và vùng của dự án. Nếu gặp HTTP 403, kiểm tra quyền **Write** cho cả **Files** và **Speech-to-text, async**. Nếu thấy `synthetic_file_deleted: true`, thao tác tải và xóa tệp nhỏ đã thành công. [Quyền của khóa API](https://docs.soniox.com/guides/authentication/api-key-permissions)
+
+Tệp có trạng thái `failed` ghi mã `error_type` để tra nguyên nhân. Khi mất kết nối, tệp `pending` ghi bước bị gián đoạn. Nếu đã có mã tác vụ, `-Retry` tiếp tục lấy kết quả cũ. Nếu chưa có mã, kiểm tra Soniox Console trước khi chạy lại vì lần gửi mới có thể phát sinh phí. Script kiểm tra mã băm của âm thanh và bảo vệ bản chép lời đã hoàn tất. [Mã lỗi Soniox](https://docs.soniox.com/api-reference/errors)
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-soniox.ps1 -Retry
+```
+
+Nếu kết nối liên tục bị ngắt ở bước `file upload`, dùng chế độ chia nhỏ. Với mẫu hiện tại, 12 đoạn FLAC dài 5 phút có dung lượng từ 4,36 đến 4,71 MB mỗi đoạn. Lệnh sau tiếp tục từ tệp trạng thái cũ. Khi bị gián đoạn, dùng lại đúng lệnh này để bỏ qua các đoạn đã hoàn tất.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-soniox.ps1 -Retry -Split
+```
+
+Chế độ này tạo tối đa 12 tác vụ cho một lượt hoàn chỉnh và ghép văn bản theo thứ tự thời gian. Mỗi tác vụ nhận dạng người nói riêng. Nhãn `01:1` và `02:1` có thể chỉ hai người khác nhau. Khi báo cáo WER, ghi rõ mẫu đã chia đoạn vì ngữ cảnh ở ranh giới có thể ảnh hưởng đến kết quả. [Thông tin về nhận dạng người nói](https://docs.soniox.com/stt/concepts/speaker-diarization)
