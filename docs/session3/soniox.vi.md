@@ -75,3 +75,13 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-soniox.ps1
 ```
 
 Chế độ này tạo tối đa 12 tác vụ cho một lượt hoàn chỉnh và ghép văn bản theo thứ tự thời gian. Mỗi tác vụ nhận dạng người nói riêng. Nhãn `01:1` và `02:1` có thể chỉ hai người khác nhau. Khi báo cáo WER, ghi rõ mẫu đã chia đoạn vì ngữ cảnh ở ranh giới có thể ảnh hưởng đến kết quả. [Thông tin về nhận dạng người nói](https://docs.soniox.com/stt/concepts/speaker-diarization)
+
+## Đo WER
+
+```powershell
+python -B $tool score $reference $result
+```
+
+WER bằng tổng số lần thay, thêm và xóa tối thiểu chia cho số từ trong bản tham chiếu. Công cụ chuẩn hóa Unicode, bỏ khác biệt chữ hoa và dấu câu, giữ dấu tiếng Việt và đếm từng đơn vị chữ hoặc số. Ví dụ, “đã chốt API” có ba đơn vị. Ngưỡng 20% dùng số lỗi gốc trước khi làm tròn.
+
+Đặt mỗi khoảng không nghe rõ trên một dòng riêng với lời nói `[không rõ]`. Công cụ loại khoảng đó khỏi cả hai bản theo điểm giữa của từng token Soniox và báo tổng số giây đã loại. Nếu các khoảng này chồng lên lời rõ, cần tách lại dòng trước khi đo. Luôn ghi số từ, số lỗi, số giây bị loại và phiên bản mô hình cùng kết quả.
