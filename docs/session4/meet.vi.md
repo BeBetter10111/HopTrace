@@ -17,3 +17,22 @@ Chạy `node experiments/capture/server.mjs` từ thư mục gốc nếu trang c
 ```powershell
 python -B -X utf8 experiments/meet/session4.py check 'C:\duong-dan-rieng\meet-01.wav'
 ```
+
+## Thử Vexa trên cùng cuộc gọi
+
+Vexa công bố tín dụng dùng thử cho tài khoản mới. Kiểm tra số dư thực tế và cấu hình nạp tiền trước khi chạy. Nếu chưa có tín dụng, tiếp tục phần thu âm cục bộ. [Bảng giá Vexa](https://vexa.ai/pricing)
+
+1. Đăng nhập [Vexa](https://vexa.ai/signin) và lấy khóa API từ trang tài khoản. Chạy lệnh sau trong PowerShell. Khóa được nhập ẩn khi chưa có biến `VEXA_API_KEY`.
+
+   ```powershell
+   python -B -X utf8 experiments/meet/session4.py run
+   ```
+
+2. Nhập liên kết Meet và tên chủ trì. Đối chiếu mã phòng và tên chủ trì với cuộc gọi đang mở. Chỉ nhập `MEET` khi mọi người đã đồng ý và bạn đã xác nhận chi phí. Nhấn Enter để hủy trước khi gọi bot.
+3. Cho **HopTrace Recorder** vào phòng. Bắt đầu thu âm trong trình duyệt khi bot vào. Công cụ kiểm tra phụ đề mỗi hai giây và đếm các đoạn nhận khi bot đang hoạt động. Bản tạm và bản xác nhận của cùng đoạn chỉ được tính một lần. [Tài liệu Google Meet của Vexa](https://docs.vexa.ai/how-to/google-meet-transcript-api)
+4. Nhấn Ctrl+C để yêu cầu bot rời sớm. Sau 30 phút hoạt động, công cụ tự yêu cầu bot rời phòng. Khi hoàn tất, công cụ tải bản ghi theo mã cuộc họp Vexa vào `Documents\HopTrace-Private\Session4` và ghi số đoạn đã nhận. Kiểm tra tệp phát được và có đủ hai phía. [Cách tải bản ghi](https://docs.vexa.ai/how-to/recordings)
+5. Nếu bản ghi chưa sẵn sàng, dùng lệnh dưới đây với mã số Vexa được in trong terminal. Lệnh chỉ tải lại bản ghi và không gọi bot mới.
+
+   ```powershell
+   python -B -X utf8 experiments/meet/session4.py download 12345
+   ```
