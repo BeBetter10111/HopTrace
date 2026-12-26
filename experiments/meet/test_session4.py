@@ -54,3 +54,10 @@ class MeetCheck(unittest.TestCase):
         with self.assertRaises(ValueError):
             client.recording(42)
         self.assertEqual(client.request.call_count, 2)
+
+    def test_poll_failure_stops_the_bot(self):
+        client = Vexa('test')
+        client.request = Mock(side_effect=[{'id': 42}, OSError('network'), {}])
+        with self.assertRaises(OSError):
+            watch(client, 'abc-defg-hij')
+        self.assertEqual(client.request.call_args.args, ('DELETE', '/bots/google_meet/abc-defg-hij'))
