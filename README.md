@@ -2,6 +2,10 @@
 
 HopTrace helps Vietnamese-speaking teams find past decisions and replay the audio behind each answer.
 
+## Session 4
+
+Use the [Google Meet and Vexa check](docs/session4/meet.vi.md) for three 30-minute calls. The recorder now shows separate microphone and tab levels. The [Zoom authorization review](docs/session4/zoom.vi.md) records the decision to defer the Zoom beta.
+
 ## Session 3
 
 The [speech evaluation guide](docs/session3/soniox.vi.md) covers the offline Whisper draft, word error rate and name corrections. The local checks run with Python 3.12 or later and require no API key. The Soniox test is paused because the project has no available balance.
