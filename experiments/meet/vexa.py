@@ -87,3 +87,52 @@ class Vexa:
                 if len(data) != item['file_size_bytes']:
                     raise ValueError('Incomplete recording download.')
         return extension, data, master.get('duration_seconds')
+
+
+def watch(client, code):
+    """Count live segments once. A draft and its confirmation share a segment ID."""
+    active = None
+    meeting_id = None
+    seen = set()
+    terminal = False
+    attached = client.join(code)
+    started = time.monotonic()
+    try:
+        identifier = attached.get('meeting_id') or attached.get('id') or attached.get('meeting', {}).get('id')
+        if identifier is not None and str(identifier).isdecimal():
+            meeting_id = str(identifier)
+        print('Cho phép HopTrace Recorder vào phòng. Nhấn Ctrl+C để bot rời phòng.', flush=True)
+        previous = None
+        while True:
+            snapshot = client.transcript(code, meeting_id)
+            status = snapshot['status']
+            if not meeting_id and str(snapshot.get('id')).isdecimal():
+                meeting_id = str(snapshot['id'])
+            if status in TERMINAL:
+                terminal = True
+                if status == 'failed':
+                    raise RuntimeError('Vexa báo cuộc họp thất bại.')
+                break
+            if status == 'active':
+                if active is None:
+                    active = time.monotonic()
+                for segment in snapshot['segments']:
+                    if segment.get('text', '').strip():
+                        seen.add(segment.get('segment_id') or (segment.get('speaker'), segment.get('start')))
+            progress = (status, len(seen))
+            if progress != previous:
+                print(f'Vexa {status} | Đoạn nhận trực tiếp: {len(seen)}', flush=True)
+                previous = progress
+            if active is not None and time.monotonic() - active >= 1800:
+                break
+            if active is None and time.monotonic() - started >= 180:
+                raise RuntimeError('Bot chưa vào phòng sau 3 phút.')
+            time.sleep(2)
+    except KeyboardInterrupt:
+        print('Đang dừng bot…')
+    finally:
+        if not terminal:
+            client.leave(code)
+    if not meeting_id:
+        raise RuntimeError('Thiếu mã cuộc họp Vexa. Kiểm tra trên Vexa trước khi thử lại.')
+    return meeting_id, len(seen)
