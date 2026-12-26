@@ -49,3 +49,12 @@ class Vexa:
 
     def leave(self, code):
         self.request('DELETE', f'/bots/google_meet/{code}')
+
+    def transcript(self, code, meeting_id=None):
+        path = f'/transcripts/by-id/{meeting_id}' if meeting_id else f'/transcripts/google_meet/{code}'
+        data = self.request('GET', path)
+        if data.get('native_meeting_id') != code or data.get('platform') != 'google_meet':
+            raise ValueError('Vexa returned a different meeting.')
+        if meeting_id and str(data.get('id')) != str(meeting_id):
+            raise ValueError('Vexa returned an unexpected meeting ID.')
+        return data
