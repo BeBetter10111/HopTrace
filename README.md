@@ -2,6 +2,10 @@
 
 HopTrace helps Vietnamese-speaking teams find past decisions and replay the audio behind each answer.
 
+## Session 2
+
+Copy the [interview worksheet](docs/session2/interviews.vi.md) and [reference transcript template](docs/session2/reference.vi.md) to private storage outside the repository before entering any data. Use them with the Session 1 interview guide and consent checklist below.
+
 ## Session 1
 
 - [Delivery schedule and decision gates](docs/sessions.md)
