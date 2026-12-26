@@ -47,3 +47,6 @@ section { border-top: 1px solid #ccd8d2; margin-top: 2rem; }
 audio { display: block; width: 100%; margin-bottom: 1rem; }
 #levels > div { display: grid; grid-template-columns: 10em 1fr; align-items: center; gap: .75rem; }
 meter { width: 100%; height: 1.4rem; }
+#checkpoints { margin-bottom: 1rem; }
+#checkpoints button { background: #e0e7e2; color: #17362e; font-size: .9rem; }
+#checkpoints[hidden] { display: none; }

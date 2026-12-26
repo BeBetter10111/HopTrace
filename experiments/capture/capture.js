@@ -9,6 +9,7 @@ const result = document.querySelector('#result')
 const playback = document.querySelector('#playback')
 const download = document.querySelector('#download')
 const levels = document.querySelector('#levels')
+const checkpoints = document.querySelector('#checkpoints')
 
 function report(message, error = false) {
   status.textContent = message
@@ -23,6 +24,18 @@ function showTime(seconds) {
 
 consent.onchange = () => {
   start.disabled = !consent.checked
+}
+
+playback.onloadedmetadata = () => {
+  checkpoints.hidden = !Number.isFinite(playback.duration) || playback.duration < 30
+}
+
+for (const button of checkpoints.querySelectorAll('button')) {
+  button.onclick = () => {
+    const position = { start: 0, middle: playback.duration / 2 - 10, end: playback.duration - 20 }
+    playback.currentTime = position[button.dataset.position]
+    playback.play().catch(() => report('Hãy bấm nút phát để nghe lại.', true))
+  }
 }
 
 function monitor(context, source, meter) {
@@ -42,6 +55,7 @@ start.onclick = async () => {
   start.disabled = true
   consent.disabled = true
   result.hidden = true
+  checkpoints.hidden = true
   if (playback.src) URL.revokeObjectURL(playback.src)
   playback.removeAttribute('src')
   playback.load()
