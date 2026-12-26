@@ -31,3 +31,23 @@ python -B $tool local-draft $reference (Join-Path $private 'Whisper-local-draft.
 ```
 
 Mỗi mục trong `tokens` là một đoạn chép lời, với thời gian tính bằng mili giây. Bản nháp hiện chưa có nhãn người nói. Vì bản tham chiếu đang được xây dựng từ chính bản nháp này, công cụ chặn việc dùng nó để tự chấm WER. Để đo chất lượng, cần đối chiếu lời nói với bản ghi gốc rồi so sánh với kết quả nhận dạng độc lập.
+
+## Gửi mẫu cho Soniox
+
+Chỉ chạy khi tất cả người tham gia đã đồng ý cho Soniox xử lý bản ghi và bạn đã xác nhận gói trả phí. Tạo khóa dự án trong [Soniox Console](https://console.soniox.com/) với quyền xử lý tệp và quản lý tác vụ chép lời. [Hướng dẫn xác thực](https://docs.soniox.com/guides/authentication)
+
+Từ `C:\HopTrace`, chạy lệnh sau. Kiểm tra đường dẫn bản ghi rồi nhập `SONIOX` để xác nhận. Nếu phiên hiện tại chưa có `SONIOX_API_KEY`, nhập khóa tại dòng nhắc ẩn. Script dùng khóa trong phiên chạy và khôi phục biến môi trường khi kết thúc.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-soniox.ps1
+```
+
+Nếu bạn đã đặt `SONIOX_API_KEY` và khai báo các biến ở phần kiểm tra, bạn cũng có thể chạy trực tiếp bằng Python.
+
+```powershell
+python -B $tool transcribe $audio $result --confirm-soniox
+```
+
+Thử nghiệm dùng `stt-async-v6` với gợi ý tiếng Việt và tiếng Anh, nhận dạng ngôn ngữ và tách người nói. Công cụ gửi đúng 60 phút đầu tới API tệp, lưu kết quả ngoài repo và yêu cầu xóa cả tác vụ lẫn tệp trên Soniox. Nếu công cụ báo lỗi xóa, kiểm tra các mã được báo trong Soniox Console. [Quy trình xử lý tệp](https://docs.soniox.com/stt/async/async-transcription) · [Chính sách lưu trữ](https://docs.soniox.com/security-and-privacy)
+
+Nếu có FFmpeg trong PATH hoặc trong thư mục ShareX trên Windows, công cụ nén mẫu sang FLAC không mất dữ liệu trong bộ nhớ trước khi gửi. Nếu thiếu FFmpeg, công cụ gửi WAV. Mã băm luôn tính trên WAV gốc của 60 phút đầu.
