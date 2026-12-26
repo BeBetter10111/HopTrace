@@ -58,3 +58,32 @@ class Vexa:
         if meeting_id and str(data.get('id')) != str(meeting_id):
             raise ValueError('Vexa returned an unexpected meeting ID.')
         return data
+
+    def recording(self, meeting_id):
+        # Use the internal meeting ID, not the room code or the newest recording.
+        records = self.request('GET', '/recordings')['recordings']
+        matches = [item for item in records if str(item.get('meeting_id')) == str(meeting_id)]
+        if not matches or any(item['status'] != 'completed' for item in matches):
+            return None
+        if len(matches) != 1:
+            raise ValueError('Multiple recordings for this meeting. Check Vexa before downloading.')
+        recording = matches[0]
+        identifier = str(recording['id'])
+        if not identifier.isdecimal():
+            raise ValueError('Invalid recording ID.')
+        master = self.request('GET', f'/recordings/{identifier}/master?type=audio')
+        raw = master['raw_url']
+        if not re.fullmatch(rf'/recordings/{identifier}/media/\d+/raw(?:\?type=audio)?', raw):
+            raise ValueError('Unexpected recording download path.')
+        data = self.request('GET', raw)
+        if data.startswith(b'\x1a\x45\xdf\xa3'):
+            extension = 'webm'
+        elif data[:4] == b'RIFF' and data[8:12] == b'WAVE':
+            extension = 'wav'
+        else:
+            raise ValueError('Vexa did not return WebM or WAV audio.')
+        for item in recording.get('media_files', []):
+            if str(item['id']) == str(master.get('media_file_id')) and item.get('file_size_bytes'):
+                if len(data) != item['file_size_bytes']:
+                    raise ValueError('Incomplete recording download.')
+        return extension, data, master.get('duration_seconds')
