@@ -59,10 +59,11 @@ def main():
     commands = parser.add_subparsers(dest='action', required=True)
     check = commands.add_parser('check', help='Kiểm tra WAV cục bộ.')
     check.add_argument('audio', type=Path)
-
+    run = commands.add_parser('run', help='Gọi bot sau khi xác nhận sự đồng ý.')
+    run.add_argument('--output', type=Path, default=Path.home() / 'Documents/HopTrace-Private/Session4')
     retry = commands.add_parser('download', help='Chỉ tải lại bản ghi của tác vụ đã kết thúc.')
     retry.add_argument('meeting_id', type=int)
-    retry.add_argument('--output', type=Path, default=Path.home() / 'Documents/HopTrace-Private/Session4')
+    retry.add_argument('--output', type=Path, default=run.get_default('output'))
     args = parser.parse_args()
     if args.action == 'check':
         check_wav(args.audio)
@@ -72,6 +73,25 @@ def main():
             raise ValueError('Mã cuộc họp Vexa phải là số dương.')
         print(json.dumps(download(api_client(), args.meeting_id, private_folder(args.output))))
         return
+    code = meet_code(input('Liên kết Google Meet: '))
+    host = input('Tên người chủ trì: ').strip()
+    if not host:
+        raise ValueError('Cần tên người chủ trì để đối chiếu phòng.')
+    print(f'Google Meet {code} | Chủ trì: {host} | Bot: {BOT_NAME}')
+    print('Chỉ tiếp tục khi mọi người đồng ý cho Vexa ghi âm và chép lời, và bạn đã kiểm tra số dư.')
+    if input('Nhập MEET để gửi bot, hoặc Enter để hủy: ') != 'MEET':
+        print('Đã hủy.')
+        return
+    output = private_folder(args.output)
+    client = api_client()
+    meeting_id, count = watch(client, code)
+    print(f'Mã cuộc họp Vexa: {meeting_id} | Đoạn nhận trực tiếp: {count}', flush=True)
+    result = download(client, meeting_id, output)
+    result['live_segments'] = count
+    result['meeting_id'] = meeting_id
+    with (output / f'vexa-{meeting_id}.json').open('x', encoding='utf-8') as report:
+        json.dump(result, report, indent=2)
+    print(f'Đã lưu {result["recording"]} trong {output}')
 
 
 if __name__ == '__main__':
