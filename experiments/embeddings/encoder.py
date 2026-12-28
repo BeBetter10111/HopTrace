@@ -115,3 +115,7 @@ class Encoder:
         if not norm or not np.isfinite(norm):
             raise ValueError('Invalid vector norm.')
         return {'dense': (dense / norm).tolist(), 'sparse': sparse}
+
+    def query(self, question):
+        prefix = 'query: ' if self.model == 'e5' else ''
+        return self.encode(self.tokenizer.encode(prefix + question).ids)
