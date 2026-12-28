@@ -54,7 +54,27 @@ def serve():
                     }))
                 client.upsert(collection, points)
                 result = client.count(collection, exact=True).count
-
+            elif action == 'query':
+                vector = request['vector']
+                scope = m.Filter(must=[
+                    m.FieldCondition(key='workspace_id', match=m.MatchValue(value=request['workspace'])),
+                    m.FieldCondition(key='meeting_id', match=m.MatchValue(value='HT-01')),
+                ])
+                if vector['sparse']:
+                    weights = vector['sparse']
+                    lexical = m.SparseVector(indices=list(map(int, weights)), values=list(weights.values()))
+                    options = {
+                        'prefetch': [
+                            m.Prefetch(query=vector['dense'], using='dense', limit=30, filter=scope),
+                            m.Prefetch(query=lexical, using='sparse', limit=30, filter=scope),
+                        ],
+                        'query': m.FusionQuery(fusion=m.Fusion.RRF),
+                    }
+                else:
+                    options = {'query': vector['dense'], 'using': 'dense'}
+                hits = client.query_points(collection, limit=8, query_filter=scope,
+                                           with_payload=False, **options).points
+                result = [hit.id for hit in hits]
             else:
                 raise ValueError('Unknown index operation.')
             print(json.dumps({'result': result, 'peak': peak_memory()}), flush=True)
