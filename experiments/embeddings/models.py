@@ -27,3 +27,31 @@ ARTIFACTS = {
 def digest(path):
     with path.open('rb') as source:
         return hashlib.file_digest(source, 'sha256').hexdigest()
+
+
+def prepare(model):
+    folder = CACHE / model
+    folder.mkdir(parents=True, exist_ok=True)
+    for repo, revision, filename, expected in ARTIFACTS[model]:
+        path = folder / Path(filename).name
+        if path.exists() and digest(path) == expected:
+            continue
+        url = f'https://huggingface.co/{repo}/resolve/{revision}/{filename}'
+        temporary = path.with_suffix('.download')
+        print(f'Downloading {model}/{filename}', flush=True)
+        with urllib.request.urlopen(url, timeout=60) as source, temporary.open('wb') as output:
+            while block := source.read(1024 * 1024):
+                output.write(block)
+        if digest(temporary) != expected:
+            raise ValueError(f'Invalid SHA-256 for {filename}')
+        temporary.replace(path)
+        print(f'Verified {path.name}', flush=True)
+
+
+def verified_folder(model):
+    folder = CACHE / model
+    for _, _, filename, expected in ARTIFACTS[model]:
+        path = folder / Path(filename).name
+        if not path.is_file() or digest(path) != expected:
+            raise ValueError(f'Run prepare for {model} before benchmarking.')
+    return folder
