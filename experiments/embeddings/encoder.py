@@ -66,3 +66,11 @@ def chunks(rows, tokenizer, model='bge'):
     if covered != list(range(len(rows))):
         raise ValueError('The blocks do not cover the draft in order.')
     return blocks
+
+
+def sparse_weights(ids, weights):
+    values = {}
+    for token_id, weight in zip(ids, weights):
+        if token_id > 3 and weight > 0:
+            values[token_id] = max(values.get(token_id, 0), float(weight))
+    return values
