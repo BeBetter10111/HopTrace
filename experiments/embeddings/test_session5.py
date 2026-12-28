@@ -22,3 +22,7 @@ class BenchmarkTests(unittest.TestCase):
             self.assertEqual(len(ids), 12 + 40 * len(indices))
             self.assertEqual((ids[0], ids[-1]), (0, 2))
             self.assertTrue(200 <= len(ids) <= 400)
+
+    def test_sparse_weights_keep_only_maximum_positive_term_weights(self):
+        weights = sparse_weights([0, 1, 2, 3, 4, 4, 5], [1, 1, 1, 1, 0.2, 0.5, -1])
+        self.assertEqual(weights, {4: 0.5})
