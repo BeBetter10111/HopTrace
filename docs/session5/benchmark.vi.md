@@ -1,5 +1,22 @@
 # Session 5 · Đo hiệu năng tìm kiếm trên CPU
 
+## Kết quả sơ bộ trên Windows
+
+**BGE‑M3 đạt 1/3 lượt. E5 Small đạt 3/3 lượt.** BGE‑M3 vượt ngưỡng 500 ms ở truy vấn chậm nhất của hai lượt, dù p95 cả ba lượt đều dưới ngưỡng. E5 Small chỉ tìm kiếm bằng vector dense. Dùng E5 Small cho thử nghiệm CPU tiếp theo và kiểm tra chất lượng truy xuất trước khi chọn mô hình cho sản phẩm.
+
+| Mô hình | Lượt | Lập chỉ mục (giây) | Trung vị (ms) | p95 (ms) | Tối đa (ms) | RAM đỉnh (GB) | Khung nhận/gửi | Kết quả |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| BGE‑M3 | 1 | 103,047 | 322,07 | 491,09 | 786,80 | 1,279 | 11.090/11.090 | Vượt ngưỡng truy vấn |
+| BGE‑M3 | 2 | 107,143 | 344,97 | 457,28 | 514,32 | 1,279 | 11.510/11.510 | Vượt ngưỡng truy vấn |
+| BGE‑M3 | 3 | 118,732 | 321,18 | 398,93 | 440,81 | 1,279 | 12.610/12.610 | Đạt |
+| E5 Small | 1 | 11,227 | 42,52 | 59,70 | 211,33 | 0,660 | 1.250/1.250 | Đạt |
+| E5 Small | 2 | 10,220 | 39,71 | 54,30 | 63,90 | 0,660 | 1.130/1.130 | Đạt |
+| E5 Small | 3 | 9,325 | 41,98 | 55,32 | 67,52 | 0,660 | 1.040/1.040 | Đạt |
+
+BGE‑M3 tạo 34 khối, tổng cộng 13.150 token. E5 Small tạo 35 khối, tổng cộng 13.350 token. Mỗi mô hình xử lý 300 truy vấn trong ba lượt chính. Tổng cộng 38.630 khung đến máy chủ và 77.260 thông báo đến người xem. Cả sáu lần kiểm tra workspace khác đều trả về rỗng.
+
+**Gate 0 vẫn mở.** Cần đo lại trên môi trường 4 vCPU/8 GB, hoàn tất đánh giá nhận dạng tiếng Việt của Session 3 và kiểm tra ba cuộc gọi Google Meet của Session 4. Phần kiểm chứng nhu cầu đã đạt với 23/30 người. [Kết quả phỏng vấn](../session2/findings.vi.md) · [Kiểm tra Meet](../session4/meet.vi.md)
+
 ## Mẫu và môi trường
 
 Dùng 60 phút đầu của bản nháp Whisper Small, gồm 849 đoạn và 10.306 từ theo khoảng trắng. Mẫu HT-01 ghi ngày 26/12/2026. Bản nháp chưa gán người nói, nên mỗi khối dùng nhãn “Người nói chưa xác định”. Phép đo dùng để kiểm tra tốc độ và bộ nhớ. Cần bộ câu hỏi có đáp án để đánh giá độ chính xác tìm kiếm.
