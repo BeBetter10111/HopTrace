@@ -2,6 +2,10 @@
 
 HopTrace helps Vietnamese-speaking teams find past decisions and replay the audio behind each answer.
 
+## Session 5
+
+The [CPU benchmark](docs/session5/benchmark.vi.md) uses a private one-hour draft, local ONNX inference and in-memory Qdrant. It measures indexing, retrieval and memory under simulated live traffic.
+
 ## Session 4
 
 Use the [Google Meet and Vexa check](docs/session4/meet.vi.md) for three 30-minute calls. The recorder now shows separate microphone and tab levels. The [Zoom authorization review](docs/session4/zoom.vi.md) records the decision to defer the Zoom beta.
