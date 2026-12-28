@@ -23,3 +23,46 @@ def read_draft(path):
             raise ValueError('Invalid text or timestamps in the draft.')
         previous = row['start_ms']
     return rows
+
+
+def chunks(rows, tokenizer, model='bge'):
+    prefix = 'Mẫu HT-01 | 2026-12-26 | Người nói chưa xác định\n'
+    if model == 'e5':
+        prefix = 'passage: ' + prefix
+    header = tokenizer.encode(prefix, add_special_tokens=False).ids
+    segments = [item.ids for item in tokenizer.encode_batch(
+        [row['text'] for row in rows], add_special_tokens=False
+    )]
+    blocks = []
+    start = 0
+    while start < len(rows):
+        ids = header.copy()
+        end = start
+        while end < len(rows) and len(ids) + len(segments[end]) + 2 <= 400:
+            ids.extend(segments[end])
+            end += 1
+        if end <= start + 1 and end < len(rows):
+            raise ValueError('Cannot overlap consecutive segments within the token limit.')
+        if len(ids) + 2 < 200 and blocks:
+            # Rebalance a short tail by moving the preceding boundary earlier.
+            previous_ids, previous_rows = blocks.pop()
+            while len(ids) + 2 < 200 and len(previous_rows) > 2:
+                start -= 1
+                ids[len(header):len(header)] = segments[start]
+                previous_ids = previous_ids[:-(len(segments[previous_rows[-1]]) + 1)] + [2]
+                previous_rows.pop()
+            if len(previous_ids) < 200:
+                raise ValueError('Unable to balance the last two blocks.')
+            blocks.append((previous_ids, previous_rows))
+        blocks.append(([0, *ids, 2], list(range(start, end))))
+        if end == len(rows):
+            break
+        start = end - 1
+    covered = []
+    for index, (ids, indices) in enumerate(blocks):
+        if not 200 <= len(ids) <= 400 or (index and indices[0] != covered[-1]):
+            raise ValueError('Invalid block boundaries.')
+        covered.extend(indices[1:] if index else indices)
+    if covered != list(range(len(rows))):
+        raise ValueError('The blocks do not cover the draft in order.')
+    return blocks
