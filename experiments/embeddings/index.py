@@ -41,6 +41,19 @@ def serve():
                     sparse_vectors_config={'sparse': m.SparseVectorParams()} if request['hybrid'] else None,
                 )
                 result = None
+            elif action == 'store':
+                points = []
+                for row in request['rows']:
+                    vector = row['vector']
+                    vectors = {'dense': vector['dense']}
+                    if vector['sparse']:
+                        weights = vector['sparse']
+                        vectors['sparse'] = m.SparseVector(indices=list(map(int, weights)), values=list(weights.values()))
+                    points.append(m.PointStruct(id=row['id'], vector=vectors, payload={
+                        'workspace_id': 'benchmark', 'meeting_id': 'HT-01', 'segment_ids': row['segments'],
+                    }))
+                client.upsert(collection, points)
+                result = client.count(collection, exact=True).count
 
             else:
                 raise ValueError('Unknown index operation.')
